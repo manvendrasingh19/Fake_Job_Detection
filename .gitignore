@@ -1,20 +1,27 @@
+# Python
 __pycache__/
-*.pyc
+*.py[cod]
 
-*.pdf
-# Processed dataset
-data/fake_job_processed.csv
+# Virtual Environment
 venv/
-
 .env
 
+# Jupyter
 .ipynb_checkpoints/
 
-models/*.pkl
-
-artifacts/*.json
-
-artifacts/*.csv
-
+# Operating System
 .DS_Store
+Thumbs.db
 
+# IDE
+.vscode/
+.idea/
+
+# Generated prediction reports
+prediction_report.pdf
+
+# Processed dataset
+data/fake_job_processed.csv
+
+# Logs
+*.log

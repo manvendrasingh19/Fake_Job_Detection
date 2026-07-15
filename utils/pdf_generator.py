@@ -2,9 +2,13 @@ from reportlab.platypus import SimpleDocTemplate, Paragraph
 from reportlab.lib.styles import getSampleStyleSheet
 
 def generate_report(
+    current_time,
     filename,
     title,
     prediction,
+    hybrid_score,
+    final_level,
+    detected_keywords,
     confidence,
     real_prob,
     fake_prob,
@@ -18,7 +22,9 @@ def generate_report(
     styles = getSampleStyleSheet()
 
     story = []
-
+    
+    story.append(Paragraph(f"<b>Report Generated:</b> {current_time}", styles["Normal"])
+    )
     story.append(
         Paragraph("<b>Fake Job Detection Report</b>", styles["Title"])
     )
@@ -30,7 +36,15 @@ def generate_report(
     story.append(
         Paragraph(f"<b>Prediction:</b> {prediction}", styles["Normal"])
     )
-
+    story.append(
+        Paragraph(f"<b>Hybrid Score:</b> {hybrid_score:.2f}%", styles["Normal"])
+    )
+    story.append(
+        Paragraph(f"<b>Risk Level:</b> {final_level}", styles["Normal"])
+    )
+    story.append(
+        Paragraph(f"<b>Detected Keywords:</b> {', '.join(detected_keywords) if detected_keywords else 'None'}", styles["Normal"])
+    )
     story.append(
         Paragraph(f"<b>Confidence:</b> {confidence:.2f}%", styles["Normal"])
     )

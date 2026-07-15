@@ -1,8 +1,19 @@
+"""
+Prediction Page
+
+This page accepts job posting information,
+preprocesses the text,
+loads the trained SVC model,
+and predicts whether the job is genuine or fraudulent.
+"""
+
 import streamlit as st
 from utils.insights import get_insights
 from utils.pdf_generator import generate_report
 from utils.sample_data import GENUINE_JOB, FAKE_JOB
 from datetime import datetime
+from utils.scam_analyzer import analyze_text
+
 st.set_page_config(
     page_title="Prediction",
     layout="wide"
@@ -80,7 +91,6 @@ if submitted:
 
     from utils.preprocessing import clean_text
     from utils.model_loader import model, vectorizer
-    # st.write(type(model))
 
     # Validation
     if not title.strip():
@@ -98,7 +108,8 @@ if submitted:
         requirements,
         benefits
     ]).strip()
-
+    # Analyze suspicious keywords
+    detected_keywords, keyword_score, keyword_level = analyze_text(combined)
     if not combined:
         st.warning("Please enter job information.")
         st.stop()
@@ -124,6 +135,16 @@ if submitted:
     
     fake_probability = probabilities[1] * 100
     real_probability = probabilities[0] * 100
+    # Hybrid Risk Score
+    hybrid_score = (fake_probability * 0.7) + (keyword_score * 0.3)
+
+    if hybrid_score < 30:
+        final_level = "LOW"
+    elif hybrid_score < 70:
+        final_level = "MEDIUM"
+    else:
+        final_level = "HIGH"
+
 
     # Show Positive Indicators
     st.subheader("✅ Positive Indicators")
@@ -142,8 +163,31 @@ if submitted:
         st.success("No suspicious keywords detected.")
 
     # Show Recommendation
-    st.subheader("💡 Recommendation")
-    st.info(recommendation)
+    st.subheader("💡 AI Recommendation")
+
+    if final_level == "LOW":
+
+        st.success("""
+    The posting appears legitimate based on both the machine learning model and the keyword analysis.
+
+    Even so, always verify the employer before sharing personal information.
+    """)
+
+    elif final_level == "MEDIUM":
+
+        st.warning("""
+    The posting contains some suspicious characteristics.
+
+    Research the company carefully, confirm the contact details, and avoid paying any fees.
+    """)
+
+    else:
+
+        st.error("""
+    The posting has a high fraud risk according to the combined analysis.
+
+    Avoid sending money or sensitive documents until the employer's authenticity is verified.
+    """)
 
 
 
@@ -179,14 +223,54 @@ if submitted:
         "Fake Job",
         f"{fake_probability:.2f}%"
     )
+    st.divider()
+
+    st.subheader("🤖 AI Risk Analysis")
+    col1,col2 = st.columns(2)
+
+    with col1:
+        st.metric(
+            "ML Fraud Probability",
+            f"{fake_probability:.2f}%"
+        )
+    st.divider()
+    st.subheader("🤖 Hybrid AI Analysis")
+
+    c1, c2 = st.columns(2)
+
+    with c1:
+        st.metric(
+            "Hybrid Risk Score",
+            f"{hybrid_score:.2f}%"
+        )
+
+    with c2:
+        if final_level == "LOW":
+            st.success("🟢 LOW RISK")
+        elif final_level == "MEDIUM":
+            st.warning("🟡 MEDIUM RISK")
+        else:
+            st.error("🔴 HIGH RISK")
+
+    st.subheader("⚠ Suspicious Keywords")
+    if detected_keywords:
+        for word in detected_keywords:
+            st.error(f"🔴 {word}")
+    else:
+        st.success("✅ No suspicious keywords detected.")
+
 
     now = datetime.now()
     current_time = now.strftime("%d-%m-%Y %H:%M")
     report_file = "prediction_report.pdf"
     generate_report(
+        current_time,
         report_file,
         title,
         "Genuine Job Posting" if prediction == 0 else "Fraudulent Job Posting",
+        hybrid_score,
+        final_level,
+        detected_keywords,
         confidence,
         real_probability,
         fake_probability,
